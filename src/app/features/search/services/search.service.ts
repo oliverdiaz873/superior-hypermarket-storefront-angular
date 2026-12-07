@@ -2,7 +2,7 @@ import { Injectable, inject, Signal, signal, DestroyRef, Injector } from '@angul
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, combineLatest, EMPTY, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs/operators';
 import { TranslateService } from '@ngx-translate/core';
 import { hasSearchQuery } from '@core/utils';
 import { ProductService } from '@features/products/services/product.service';
@@ -73,7 +73,9 @@ export class SearchService {
   private readonly searchQueryLoadingState = signal(false);
   private readonly searchQueryErrorState = signal<string | null>(null);
 
-  private querySearchSeq = 0;
+  private readonly querySearchTrigger = new Subject<{ q: string; lang: string }>();
+  private readonly queryCache = new Map<string, { products: ProductUI[]; completedAt: number }>();
+  private readonly queryCacheTtlMs = 15_000;
 
   /** Resultados del typeahead del header (máx 8), desde la API. */
   public readonly searchResults = this.searchResultsState.asReadonly();
@@ -111,7 +113,14 @@ export class SearchService {
         }
         this.isSearchingState.set(true);
         this.searchErrorState.set(null);
+        const requestLang = this.currentLanguage();
         return this.productService.searchProducts(term).pipe(
+          tap((products) => {
+            this.queryCache.set(this.cacheKey(term, requestLang), {
+              products,
+              completedAt: Date.now(),
+            });
+          }),
           map((products) =>
             products.slice(0, 8).map((product) => ({
               id: product.id,
@@ -130,6 +139,32 @@ export class SearchService {
     typeahead$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((results) => {
       this.searchResultsState.set(results);
       this.isSearchingState.set(false);
+    });
+
+    this.querySearchTrigger.pipe(
+      switchMap(({ q, lang }) => {
+        const key = this.cacheKey(q, lang);
+        const cached = this.queryCache.get(key);
+        if (cached && Date.now() - cached.completedAt <= this.queryCacheTtlMs) {
+          this.queryCache.delete(key);
+          return of(cached.products);
+        }
+        this.queryCache.delete(key);
+        return this.productService.searchProducts(q).pipe(
+          catchError(() => {
+            this.searchQueryResultsState.set([]);
+            this.searchQueryErrorState.set('search.query_error');
+            this.searchQueryLoadingState.set(false);
+            return EMPTY;
+          }),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (products) => {
+        this.searchQueryResultsState.set(products);
+        this.searchQueryLoadingState.set(false);
+      },
     });
 
     // Al cambiar de idioma, re-ejecutar la búsqueda del término activo para que
@@ -209,28 +244,22 @@ export class SearchService {
       return;
     }
 
-    const seq = ++this.querySearchSeq;
     this.searchQueryLoadingState.set(true);
     this.searchQueryErrorState.set(null);
+    this.querySearchTrigger.next({ q: trimmed, lang: this.currentLanguage() });
+  }
 
-    this.productService.searchProducts(trimmed).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (products) => {
-        if (seq !== this.querySearchSeq) return;
-        this.searchQueryResultsState.set(products);
-        this.searchQueryLoadingState.set(false);
-      },
-      error: () => {
-        if (seq !== this.querySearchSeq) return;
-        this.searchQueryErrorState.set('search.query_error');
-        this.searchQueryResultsState.set([]);
-        this.searchQueryLoadingState.set(false);
-      },
-    });
+  private currentLanguage(): string {
+    const currentLang = this.translate.currentLang as unknown;
+    return typeof currentLang === 'function' ? (currentLang() ?? 'es') : ((currentLang as string | null) ?? 'es');
+  }
+
+  private cacheKey(q: string, lang: string): string {
+    return `${q.trim()}\u0000${lang}`;
   }
 
   /** Limpia los resultados de la página de búsqueda. */
   public clearQuerySearch(): void {
-    this.querySearchSeq++;
     this.searchQueryLoadingState.set(false);
     this.searchQueryErrorState.set(null);
     this.searchQueryResultsState.set([]);

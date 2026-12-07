@@ -26,6 +26,7 @@
             "ssr": {
               "entry": "server.ts"
             },
+            "outputMode": "server",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -38,9 +39,7 @@
                 "input": "src"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ]
+            "styles": ["src/styles.css"]
           },
           "configurations": {
             "production": {

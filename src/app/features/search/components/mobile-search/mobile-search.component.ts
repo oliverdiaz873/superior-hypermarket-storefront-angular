@@ -41,6 +41,7 @@ import { IconComponent } from '../../../../shared/components/icons/icons.compone
  */
 export class MobileSearchComponent {
   protected searchService = inject(SearchService);
+  private host = inject(ElementRef<HTMLElement>);
   protected cartService = inject(CartService);
   
 
@@ -62,7 +63,8 @@ export class MobileSearchComponent {
   onClickOutside(event: MouseEvent): void {
     if (
       this.resultsList &&
-      !this.resultsList.nativeElement.contains(event.target as Node)
+      !this.resultsList.nativeElement.contains(event.target as Node) &&
+      !this.host.nativeElement.contains(event.target as Node)
     ) {
       this.searchService.setSearchTerm('');
     }
