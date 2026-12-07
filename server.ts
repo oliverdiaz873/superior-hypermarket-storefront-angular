@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forwardApi, isBackendRequest } from './server-proxy';
+import { ANGULAR_APP_ENGINE_OPTIONS, forwardApi, isBackendRequest } from './server-proxy';
 
 // El builder marca este archivo como external (SERVER_GENERATED_EXTERNALS), por
 // lo que se resuelve en runtime junto a server.mjs. Sin registrarlo,
@@ -19,7 +19,7 @@ import appEngineManifest from './angular-app-engine-manifest.mjs';
 
 ɵsetAngularAppEngineManifest(appEngineManifest);
 
-const angularApp = new AngularNodeAppEngine();
+const angularApp = new AngularNodeAppEngine(ANGULAR_APP_ENGINE_OPTIONS);
 
 const BROWSER_DIST = fileURLToPath(new URL('../browser/', import.meta.url));
 

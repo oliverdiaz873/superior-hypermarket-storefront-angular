@@ -13,6 +13,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
  */
 const API_TARGET = process.env['API_TARGET'] || 'http://localhost:3000';
 
+/**
+ * Opciones del motor SSR. `trustProxyHeaders: true` limita la confianza al set
+ * fijo de headers `x-forwarded-*` que Angular reconoce (for, host, port, proto,
+ * prefix): cualquier otro `x-forwarded-*` sigue provocando deopt a CSR. Es
+ * necesario porque Vercel envía `x-forwarded-for` en cada petición; sin ello el
+ * motor sirve siempre `index.csr.html`. La validación de `allowedHosts`
+ * (NG_ALLOWED_HOSTS) se mantiene intacta.
+ */
+export const ANGULAR_APP_ENGINE_OPTIONS = { trustProxyHeaders: true } as const;
+
 export function isBackendRequest(url: string | undefined): url is string {
   if (url === undefined) return false;
   return (
