@@ -11,7 +11,20 @@ import { PassThrough } from 'node:stream';
 import { request as httpsRequest } from 'node:https';
 import { forwardApi, isBackendRequest } from '../server-proxy';
 
-vi.mock('node:https', () => ({ request: vi.fn() }));
+vi.mock('node:https', () => {
+  const request = vi.fn();
+  const mocked = {
+    request,
+    get: vi.fn(),
+    Agent: class {},
+    globalAgent: {},
+    Server: class {},
+    createServer: vi.fn(),
+    default: {} as Record<string, unknown>,
+  };
+  mocked.default = mocked;
+  return mocked;
+});
 
 const httpsRequestMock = vi.mocked(httpsRequest);
 
