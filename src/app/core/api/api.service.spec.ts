@@ -47,6 +47,14 @@ describe('ApiService', () => {
     req.flush({ success: true, data: [], pagination: { page: 1, limit: 50, total: 0, pages: 1 } });
   });
 
+  it('getBanners apunta a /banners (el ?lang= lo estampa el interceptor)', () => {
+    service.getBanners().subscribe();
+
+    const req = httpMock.expectOne((r) => r.url === `${getApiBaseUrl()}/banners`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ success: true, data: [] });
+  });
+
   it('getProduct codifica el id y apunta a /products/:id', () => {
     service.getProduct('manzanas_verdes').subscribe();
 

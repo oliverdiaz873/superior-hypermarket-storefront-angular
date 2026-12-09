@@ -1,59 +1,107 @@
-<!-- Sección principal del carrusel hero -->
-<section class="hero-carousel-section">
-  <div
-    class="hero-carousel-container relative overflow-hidden rounded-[20px] bg-neutral-900 w-full mx-auto mt-0"
-    (touchstart)="handleTouchStart($event)"
-    (touchmove)="handleTouchMove($event)"
-    (touchend)="handleTouchEnd()"
-  >
-    <!-- Wrapper de slides: se desplaza horizontalmente con transición de 700ms -->
+<!-- Sección principal del carrusel hero: solo se renderiza con banners publicados por la API -->
+@if (banners().length > 0) {
+  <section class="hero-carousel-section">
     <div
-      class="hero-slides-wrapper flex transition-transform duration-700 ease-in-out h-full"
-      [style.transform]="'translateX(-' + currentIndex() * 100 + '%)'"
+      class="hero-carousel-container relative overflow-hidden rounded-[20px] bg-neutral-900 w-full mx-auto mt-0"
+      role="region"
+      aria-roledescription="carousel"
+      [attr.aria-label]="'home.hero.carousel' | translate"
+      (touchstart)="handleTouchStart($event)"
+      (touchend)="handleTouchEnd($event)"
+      (focusin)="handleFocusIn()"
+      (focusout)="handleFocusOut($event)"
+      (keydown)="handleKeydown($event)"
     >
-      @for (banner of banners; track banner.id) {
-        <div class="banner w-full h-full flex-shrink-0">
-          <img
-            [src]="getAssetUrl(isMobile() ? banner.mobileImage : banner.desktopImage)"
-            [alt]="banner.altKey | translate"
-            class="w-full h-full object-cover select-none"
-            draggable="false"
-            [attr.fetchpriority]="banner.id === 1 ? 'high' : null"
-          />
+      <!-- Wrapper de slides: se desplaza horizontalmente con transición de 700ms -->
+      <div
+        class="hero-slides-wrapper flex transition-transform duration-700 ease-in-out h-full"
+        [style.transform]="'translateX(-' + currentIndex() * 100 + '%)'"
+      >
+        @for (banner of banners(); track banner.id; let i = $index) {
+          <div
+            class="banner w-full h-full flex-shrink-0"
+            role="group"
+            aria-roledescription="slide"
+            [attr.aria-label]="
+              'home.hero.slide_of' | translate: { current: i + 1, total: banners().length }
+            "
+            [attr.aria-hidden]="currentIndex() === i ? null : 'true'"
+          >
+            <ng-template #bannerMedia>
+              <picture>
+                <source media="(max-width: 640px)" [srcset]="banner.imageMobile" />
+                <img
+                  [src]="banner.imageDesktop"
+                  [alt]="banner.altText"
+                  class="w-full h-full object-cover select-none"
+                  draggable="false"
+                  decoding="async"
+                  [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                  [attr.fetchpriority]="i === 0 ? 'high' : null"
+                  [hidden]="failedImages().has(banner.id)"
+                  (error)="handleImageError(banner.id)"
+                />
+              </picture>
+            </ng-template>
+            @if (banner.linkUrl) {
+              @if (isInternalLink(banner.linkUrl)) {
+                <a [routerLink]="banner.linkUrl" class="banner-link">
+                  <ng-container *ngTemplateOutlet="bannerMedia"></ng-container>
+                </a>
+              } @else {
+                <a
+                  [href]="banner.linkUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="banner-link"
+                >
+                  <ng-container *ngTemplateOutlet="bannerMedia"></ng-container>
+                </a>
+              }
+            } @else {
+              <ng-container *ngTemplateOutlet="bannerMedia"></ng-container>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Control Anterior - Oculto en mobile/tablet (< 1024px) -->
+      <button
+        type="button"
+        (click)="prevSlide($event)"
+        class="hero-control-prev absolute left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-black/40 text-white rounded-full items-center justify-center hover:bg-black/70 transition-all hidden lg:flex"
+        [class.opacity-0]="!showControls()"
+        [attr.aria-label]="'home.hero.prev' | translate"
+      >
+        <app-icon name="hero-carousel-chevron-left" className="w-6 h-6"></app-icon>
+      </button>
+
+      <!-- Control Siguiente - Oculto en mobile/tablet (< 1024px) -->
+      <button
+        type="button"
+        (click)="nextSlide($event)"
+        class="hero-control-next absolute right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-black/40 text-white rounded-full items-center justify-center hover:bg-black/70 transition-all hidden lg:flex"
+        [class.opacity-0]="!showControls()"
+        [attr.aria-label]="'home.hero.next' | translate"
+      >
+        <app-icon name="hero-carousel-chevron-right" className="w-6 h-6"></app-icon>
+      </button>
+
+      <!-- Indicadores (dots) - Visibles en todos los tamaños de pantalla -->
+      @if (banners().length > 1) {
+        <div class="hero-indicators absolute bottom-4 left-1/2 -translate-x-1/2 gap-2 z-10 flex">
+          @for (banner of banners(); track banner.id; let i = $index) {
+            <button
+              type="button"
+              (click)="goToSlide(i, $event)"
+              class="indicator-dot rounded-full transition-all duration-300"
+              [class.is-active]="currentIndex() === i"
+              [attr.aria-label]="'home.hero.go_to' | translate: { index: i + 1 }"
+              [attr.aria-current]="currentIndex() === i ? 'true' : null"
+            ></button>
+          }
         </div>
       }
     </div>
-
-    <!-- Control Anterior - Oculto en mobile/tablet (< 1024px) -->
-    <button
-      (click)="prevSlide()"
-      class="hero-control-prev absolute left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-black/40 text-white rounded-full items-center justify-center hover:bg-black/70 transition-all hidden lg:flex"
-      [class.opacity-0]="!showControls()"
-      [attr.aria-label]="'home.hero.prev' | translate"
-    >
-      <app-icon name="hero-carousel-chevron-left" className="w-6 h-6"></app-icon>
-    </button>
-
-    <!-- Control Siguiente - Oculto en mobile/tablet (< 1024px) -->
-    <button
-      (click)="nextSlide()"
-      class="hero-control-next absolute right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-black/40 text-white rounded-full items-center justify-center hover:bg-black/70 transition-all hidden lg:flex"
-      [class.opacity-0]="!showControls()"
-      [attr.aria-label]="'home.hero.next' | translate"
-    >
-      <app-icon name="hero-carousel-chevron-right" className="w-6 h-6"></app-icon>
-    </button>
-
-    <!-- Indicadores (dots) - Visibles en todos los tamaños de pantalla -->
-    <div class="hero-indicators absolute bottom-4 left-1/2 -translate-x-1/2 gap-2 z-10 flex">
-      @for (banner of banners; track banner.id; let i = $index) {
-        <button
-          (click)="goToSlide(i)"
-          class="indicator-dot rounded-full transition-all duration-300"
-          [class.is-active]="currentIndex() === i"
-          [attr.aria-label]="('home.hero.go_to' | translate: { index: i + 1 })"
-        ></button>
-      }
-    </div>
-  </div>
-</section>
+  </section>
+}
