@@ -6,9 +6,25 @@ import { BannerService, BannerSlide } from '../../services/banner.service';
 import { TranslateService } from '@ngx-translate/core';
 
 const TEST_BANNERS: BannerSlide[] = [
-  { id: 'b1', altText: 'Uno', imageDesktop: '/uploads/banners/b1/d.webp', imageMobile: '/uploads/banners/b1/m.webp' },
-  { id: 'b2', altText: 'Dos', linkUrl: '/ofertas', imageDesktop: '/uploads/banners/b2/d.webp', imageMobile: '/uploads/banners/b2/m.webp' },
-  { id: 'b3', altText: 'Tres', imageDesktop: '/uploads/banners/b3/d.webp', imageMobile: '/uploads/banners/b3/m.webp' },
+  {
+    id: 'b1',
+    altText: 'Uno',
+    imageDesktop: '/uploads/banners/b1/d.webp',
+    imageMobile: '/uploads/banners/b1/m.webp',
+  },
+  {
+    id: 'b2',
+    altText: 'Dos',
+    linkUrl: '/ofertas',
+    imageDesktop: '/uploads/banners/b2/d.webp',
+    imageMobile: '/uploads/banners/b2/m.webp',
+  },
+  {
+    id: 'b3',
+    altText: 'Tres',
+    imageDesktop: '/uploads/banners/b3/d.webp',
+    imageMobile: '/uploads/banners/b3/m.webp',
+  },
 ];
 
 function touchEvent(
