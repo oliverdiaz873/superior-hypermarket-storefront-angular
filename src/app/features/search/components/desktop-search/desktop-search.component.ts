@@ -37,6 +37,7 @@ import { IconComponent } from '../../../../shared/components/icons/icons.compone
  */
 export class DesktopSearchComponent {
   protected searchService = inject(SearchService);
+  private host = inject(ElementRef<HTMLElement>);
   /** Servicio del carrito (totalItems para badge) */
   protected cartService = inject(CartService);
 
@@ -58,7 +59,8 @@ export class DesktopSearchComponent {
   onClickOutside(event: MouseEvent): void {
     if (
       this.resultsList &&
-      !this.resultsList.nativeElement.contains(event.target as Node)
+      !this.resultsList.nativeElement.contains(event.target as Node) &&
+      !this.host.nativeElement.contains(event.target as Node)
     ) {
       this.searchService.setSearchTerm('');
     }

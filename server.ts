@@ -1,9 +1,15 @@
-import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
+import {
+  AngularNodeAppEngine,
+  createNodeRequestHandler,
+  isMainModule,
+  writeResponseToNodeResponse,
+} from '@angular/ssr/node';
 import { ɵsetAngularAppEngineManifest } from '@angular/ssr';
-import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ANGULAR_APP_ENGINE_OPTIONS, forwardApi, isBackendRequest } from './server-proxy';
 
 // El builder marca este archivo como external (SERVER_GENERATED_EXTERNALS), por
 // lo que se resuelve en runtime junto a server.mjs. Sin registrarlo,
@@ -13,29 +19,7 @@ import appEngineManifest from './angular-app-engine-manifest.mjs';
 
 ɵsetAngularAppEngineManifest(appEngineManifest);
 
-const angularApp = new AngularNodeAppEngine();
-
-/**
- * Reenvío same-origin de `/api/*` y `/uploads/*` al backend (A1). Mantiene
- * cookies httpOnly (SameSite + host-only) funcionando también bajo SSR/prerender
- * y en producción, donde el storefront y la API comparten origen. `API_TARGET`
- * permite apuntar a otro backend (p. ej. en CI o despliegues separados).
- *
- * `/uploads/*` se proxya para que las imágenes servidas por el storage local de
- * la API funcionen también cuando la API devuelve rutas relativas o cuando su
- * puerto no está publicado; el fallback SSR nunca las captura.
- */
-const API_TARGET = process.env['API_TARGET'] || 'http://localhost:3000';
-
-function isBackendRequest(url: string | undefined): url is string {
-  if (url === undefined) return false;
-  return (
-    url === '/api' ||
-    url.startsWith('/api/') ||
-    url === '/uploads' ||
-    url.startsWith('/uploads/')
-  );
-}
+const angularApp = new AngularNodeAppEngine(ANGULAR_APP_ENGINE_OPTIONS);
 
 const BROWSER_DIST = fileURLToPath(new URL('../browser/', import.meta.url));
 
@@ -104,36 +88,11 @@ function serveStaticAsset(req: IncomingMessage, res: ServerResponse): boolean {
   if (req.method === 'HEAD') {
     res.end();
   } else {
-    createReadStream(filePath).on('error', () => res.destroy()).pipe(res);
+    createReadStream(filePath)
+      .on('error', () => res.destroy())
+      .pipe(res);
   }
   return true;
-}
-
-function forwardApi(req: IncomingMessage, res: ServerResponse): void {
-  const target = new URL(API_TARGET);
-  const headers: Record<string, string | string[] | number | undefined> = { ...req.headers };
-  headers['host'] = target.host;
-
-  const upstream = httpRequest(
-    {
-      hostname: target.hostname,
-      port: target.port || (target.protocol === 'https:' ? 443 : 80),
-      path: req.url ?? '/',
-      method: req.method,
-      headers,
-    },
-    (upstreamRes) => {
-      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
-      upstreamRes.pipe(res);
-    },
-  );
-
-  upstream.on('error', () => {
-    res.writeHead(502, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ success: false, statusCode: 502, code: 'INTERNAL_ERROR', message: 'API unreachable' }));
-  });
-
-  req.pipe(upstream);
 }
 
 const server = createServer((req, res) => {
@@ -144,18 +103,21 @@ const server = createServer((req, res) => {
 
   if (serveStaticAsset(req, res)) return;
 
-  angularApp.handle(req).then(response => {
-    if (response) {
-      writeResponseToNodeResponse(response, res);
-    } else {
-      res.writeHead(404);
-      res.end('Not found');
-    }
-  }).catch(error => {
-    console.error('SSR error:', error);
-    res.writeHead(500);
-    res.end('Internal server error');
-  });
+  angularApp
+    .handle(req)
+    .then((response) => {
+      if (response) {
+        writeResponseToNodeResponse(response, res);
+      } else {
+        res.writeHead(404);
+        res.end('Not found');
+      }
+    })
+    .catch((error) => {
+      console.error('SSR error:', error);
+      res.writeHead(500);
+      res.end('Internal server error');
+    });
 });
 
 if (isMainModule(import.meta.url)) {
@@ -194,13 +156,16 @@ const handler: import('@angular/ssr/node').NodeRequestHandlerFunction = (req, re
 
   if (serveStaticAsset(req, res)) return;
 
-  angularApp.handle(req).then(response => {
-    if (response) {
-      writeResponseToNodeResponse(response, res);
-    } else {
-      next();
-    }
-  }).catch(error => next(error));
+  angularApp
+    .handle(req)
+    .then((response) => {
+      if (response) {
+        writeResponseToNodeResponse(response, res);
+      } else {
+        next();
+      }
+    })
+    .catch((error) => next(error));
 };
 
 export default createNodeRequestHandler(handler);
