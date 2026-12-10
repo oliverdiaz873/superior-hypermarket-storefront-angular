@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { getApiBaseUrl } from './api.config';
 import {
+  ApiBanner,
   ApiCategory,
   ApiCollection,
   ApiContactMessage,
@@ -14,6 +15,7 @@ import {
 } from './api-types';
 
 export type {
+  ApiBanner,
   ApiCategory,
   ApiCollection,
   ApiContactMessage,
@@ -75,6 +77,11 @@ export class ApiService {
 
   getCategories(): Observable<ApiEnvelope<ApiCategory[]>> {
     return this.http.get<ApiEnvelope<ApiCategory[]>>(`${getApiBaseUrl()}/categories`);
+  }
+
+  /** §15bis: banners publicables del carrusel (el idioma lo estampa el interceptor). */
+  getBanners(): Observable<ApiEnvelope<ApiBanner[]>> {
+    return this.http.get<ApiEnvelope<ApiBanner[]>>(`${getApiBaseUrl()}/banners`);
   }
 
   /** E4.5: envía un mensaje de contacto (POST /api/contact, limitado a 10/60s por IP). */

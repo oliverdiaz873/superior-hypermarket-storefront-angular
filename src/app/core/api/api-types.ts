@@ -66,6 +66,15 @@ export interface ApiOffer {
   unitQuantity?: number;
 }
 
+/** Contrato §15bis: banner público de GET /api/banners. */
+export interface ApiBanner {
+  id: string;
+  altText: string;
+  linkUrl?: string;
+  imageDesktopUrl: string | null;
+  imageMobileUrl: string | null;
+}
+
 /** Contrato E4.5: mensaje de contacto tal y como lo devuelve POST /api/contact. */
 export interface ApiContactMessage {
   id: string;
