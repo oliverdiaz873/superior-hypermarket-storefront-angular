@@ -701,7 +701,7 @@
         "description": "Inicia sesión en Hipermercado Superior para gestionar tu cuenta."
       },
       "title": "Iniciar sesión",
-      "subtitle": "Accede a tu cuenta para continuar",
+      "subtitle": "Accede a tu cuenta para continuar.",
       "email_label": "Correo electrónico",
       "email_placeholder": "tucorreo@ejemplo.com",
       "email_required": "El correo electrónico es obligatorio",
@@ -709,7 +709,7 @@
       "password_label": "Contraseña",
       "password_placeholder": "Tu contraseña",
       "password_required": "La contraseña es obligatoria",
-      "submit": "Entrar",
+      "submit": "Iniciar sesión",
       "submitting": "Ingresando...",
       "no_account": "¿No tienes cuenta?",
       "go_register": "Regístrate",
@@ -721,8 +721,8 @@
         "description": "Crea tu cuenta en Hipermercado Superior y compra más rápido."
       },
       "title": "Crear cuenta",
-      "subtitle": "Únete a Hipermercado Superior",
-      "name_label": "Nombre",
+      "subtitle": "Regístrate para empezar a comprar.",
+      "name_label": "Nombre completo",
       "name_placeholder": "Tu nombre",
       "name_required": "El nombre es obligatorio",
       "name_minlength": "El nombre debe tener al menos 2 caracteres",

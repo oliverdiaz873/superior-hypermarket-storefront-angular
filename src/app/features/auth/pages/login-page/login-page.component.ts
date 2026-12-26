@@ -27,12 +27,26 @@ export class LoginPageComponent {
 
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
+  readonly showPassword = signal(false);
 
   private readonly returnUrl: string | undefined;
 
   constructor() {
     const raw = this.route.snapshot.queryParamMap.get('returnUrl');
     this.returnUrl = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : undefined;
+  }
+
+  get passwordToggleLabel(): string {
+    const lang = typeof this.translate.currentLang === 'function' ? this.translate.currentLang() : 'es';
+    const isEs = (lang ?? 'es').startsWith('es');
+    if (this.showPassword()) {
+      return isEs ? 'Ocultar contraseña' : 'Hide password';
+    }
+    return isEs ? 'Mostrar contraseña' : 'Show password';
+  }
+
+  togglePassword(): void {
+    this.showPassword.update((prev) => !prev);
   }
 
   getFieldError(controlName: 'email' | 'password'): string {

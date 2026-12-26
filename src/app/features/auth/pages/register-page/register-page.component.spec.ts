@@ -55,7 +55,12 @@ describe('RegisterPageComponent', () => {
   it('calls register with trimmed values and navigates to /account on success', () => {
     authMock.register.mockReturnValue(of({ id: '1', email: 'a@b.com' }));
 
-    component.form.setValue({ name: ' Ana ', email: ' a@b.com ', password: 'secret' });
+    component.form.setValue({
+      name: ' Ana ',
+      email: ' a@b.com ',
+      password: 'secret',
+      passwordConfirmation: 'secret',
+    });
     component.submit();
 
     expect(authMock.register).toHaveBeenCalledWith({ name: 'Ana', email: 'a@b.com', password: 'secret' });
@@ -67,10 +72,28 @@ describe('RegisterPageComponent', () => {
       throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'CONFLICT' } })),
     );
 
-    component.form.setValue({ name: 'Ana', email: 'a@b.com', password: 'secret' });
+    component.form.setValue({
+      name: 'Ana',
+      email: 'a@b.com',
+      password: 'secret',
+      passwordConfirmation: 'secret',
+    });
     component.submit();
 
     expect(component.submitError()).toBe('auth.errors.email_exists');
     expect(component.isSubmitting()).toBe(false);
+  });
+
+  it('does not call register when passwords do not match', () => {
+    component.form.setValue({
+      name: 'Ana',
+      email: 'a@b.com',
+      password: 'secret',
+      passwordConfirmation: 'different',
+    });
+    component.submit();
+
+    expect(authMock.register).not.toHaveBeenCalled();
+    expect(component.submitError()).toBeTruthy();
   });
 });

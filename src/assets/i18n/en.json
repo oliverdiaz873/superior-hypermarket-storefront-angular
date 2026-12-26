@@ -701,7 +701,7 @@
         "description": "Sign in to Superior Hypermarket to manage your account."
       },
       "title": "Sign in",
-      "subtitle": "Access your account to continue",
+      "subtitle": "Access your account to continue.",
       "email_label": "Email",
       "email_placeholder": "you@example.com",
       "email_required": "Email is required",
@@ -721,8 +721,8 @@
         "description": "Create your Superior Hypermarket account and shop faster."
       },
       "title": "Create account",
-      "subtitle": "Join Superior Hypermarket",
-      "name_label": "Name",
+      "subtitle": "Sign up to start shopping.",
+      "name_label": "Full name",
       "name_placeholder": "Your name",
       "name_required": "Name is required",
       "name_minlength": "Name must be at least 2 characters",
