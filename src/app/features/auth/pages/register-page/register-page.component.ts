@@ -23,15 +23,52 @@ export class RegisterPageComponent {
     name: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
+    passwordConfirmation: ['', [Validators.required]],
   });
 
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
+  readonly showPassword = signal(false);
+  readonly showConfirmPassword = signal(false);
 
-  getFieldError(controlName: 'name' | 'email' | 'password'): string {
+  private get isEs(): boolean {
+    const lang = typeof this.translate.currentLang === 'function' ? this.translate.currentLang() : 'es';
+    return (lang ?? 'es').startsWith('es');
+  }
+
+  get passwordToggleLabel(): string {
+    if (this.showPassword()) {
+      return this.isEs ? 'Ocultar contraseña' : 'Hide password';
+    }
+    return this.isEs ? 'Mostrar contraseña' : 'Show password';
+  }
+
+  get confirmPasswordToggleLabel(): string {
+    if (this.showConfirmPassword()) {
+      return this.isEs ? 'Ocultar contraseña' : 'Hide password';
+    }
+    return this.isEs ? 'Mostrar contraseña' : 'Show password';
+  }
+
+  get confirmLabel(): string {
+    return this.isEs ? 'Confirmar contraseña' : 'Confirm password';
+  }
+
+  togglePassword(): void {
+    this.showPassword.update((prev) => !prev);
+  }
+
+  toggleConfirmPassword(): void {
+    this.showConfirmPassword.update((prev) => !prev);
+  }
+
+  getFieldError(controlName: 'name' | 'email' | 'password' | 'passwordConfirmation'): string {
     const control = this.form.get(controlName);
     if (!control || !control.touched || !control.errors) return '';
     if (control.errors['required']) {
+      if (controlName === 'passwordConfirmation') {
+        return this.isEs ? 'Confirma tu contraseña.' : 'Please confirm your password.';
+      }
       return this.translate.instant(`auth.register.${controlName}_required`);
     }
     if (control.errors['email']) {
@@ -49,6 +86,13 @@ export class RegisterPageComponent {
     const raw = this.form.getRawValue();
     this.form.patchValue({ name: (raw.name ?? '').trim(), email: (raw.email ?? '').trim() });
     if (this.form.invalid) return;
+
+    if (raw.password !== raw.passwordConfirmation) {
+      this.submitError.set(
+        this.isEs ? 'Las contraseñas no coinciden.' : 'Passwords do not match.',
+      );
+      return;
+    }
 
     this.isSubmitting.set(true);
     this.submitError.set(null);
